@@ -2,7 +2,7 @@
 
 A small web app that watches a recorded 8x8 chess class and grades it Poor, Average, Good or Excellent. Every point in the review comes with a timestamp, so you can go back to the recording and check it.
 
-The hosted link and login are in the submission form. To run it yourself, follow the setup below.
+**Live app:** https://ishitab02--class-quality-web.us-east.modal.run. The login is in the submission form. To run it yourself, follow the setup below.
 
 ## How it works
 
