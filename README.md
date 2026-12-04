@@ -2,7 +2,7 @@
 
 A small web app that watches a recorded 8x8 chess class and grades it Poor, Average, Good or Excellent. Every point in the review comes with a timestamp, so you can go back to the recording and check it.
 
-The hosted link is in the submission form. To run it yourself, follow the setup below.
+The hosted link and login are in the submission form. To run it yourself, follow the setup below.
 
 ## How it works
 
@@ -123,7 +123,7 @@ uv run python scripts/analyze_eval.py full --write   # write eval/RESULTS.md
 
 ## Hosting
 
-The app runs on [Modal](https://modal.com) in a single container (2 CPUs, 4 GB). It starts when someone opens it and shuts down after 5 minutes of no use, so it costs nothing while idle. The first visit after a quiet spell takes 15 to 20 seconds to load. If you set a login, it is kept in a Modal Dict, so people stay signed in across restarts.
+The app runs on [Modal](https://modal.com) in a single container (2 CPUs, 4 GB). It starts when someone opens it and shuts down after 5 minutes of no use, so it costs nothing while idle. The first visit after a quiet spell takes 15 to 20 seconds to load. Logins are kept in a Modal Dict, so people stay signed in across restarts.
 
 ```bash
 uv run --with modal modal token new
