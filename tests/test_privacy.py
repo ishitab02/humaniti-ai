@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from class_quality.privacy import build_redactor, count_name_addresses
 from class_quality.transcript import load_vtt
 
@@ -62,3 +64,22 @@ T Teacher: the bishop is good, very nice.
     _, redact = build_redactor(t)
     assert redact(t.segments[0].text) == "Welcome to today's session, [name]. Move the rook, okay."
     assert redact(t.segments[1].text) == "Yes ma'am, Bishop."   # 'bishop' appears lower-case elsewhere
+
+
+def test_unlisted_names_mid_sentence_are_redacted():
+    vtt = """WEBVTT
+
+1
+00:00:01.000 --> 00:00:04.000
+Teacher Tina: Okay, that is Zubeida just attacking the king.
+
+2
+00:00:05.000 --> 00:00:08.000
+Teacher Tina: Did everyone finish the book? Everybody? Okhrena?
+"""
+    t = load_vtt(vtt)
+    _, redact = build_redactor(t)
+    out = " ".join(redact(s.text) for s in t.segments)
+    if Path("/usr/share/dict/words").exists():
+        assert "Zubeida" not in out and "Okhrena" not in out
+    assert "king" in out and "book" in out

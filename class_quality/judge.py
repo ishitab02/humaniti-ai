@@ -215,6 +215,14 @@ def _ts_seconds(ts: str) -> float | None:
     return sum(p * 60 ** i for i, p in enumerate(reversed(parts)))
 
 
+def _ts_ok(ts: str, t: Transcript) -> bool:
+    """Every MM:SS in the label (single, range or list) falls inside the class; signal labels pass."""
+    found = re.findall(r"\b(?:\d+:)?\d{1,2}:\d{2}\b", ts)
+    if not found:
+        return "signal" in ts.lower() or "summary" in ts.lower()
+    return all(t.start - 60 <= _ts_seconds(x) <= t.end + 60 for x in found)
+
+
 def assess(t: Transcript, f: Features, llm: LLM, reference: dict | None = None,
            visual=None, extra_limitations: list[str] | None = None, include_signals: bool = True,
            examples: list[dict] | None = None) -> Assessment:
@@ -232,8 +240,7 @@ def assess(t: Transcript, f: Features, llm: LLM, reference: dict | None = None,
     unverified = 0
     for dim in j.dimensions:
         for ev in dim.evidence:
-            sec = _ts_seconds(ev.timestamp)
-            if ev.timestamp != "signals" and (sec is None or not (t.start - 60 <= sec <= t.end + 60)):
+            if not _ts_ok(ev.timestamp, t):
                 unverified += 1
                 ev.observation += " (timestamp could not be verified)"
 

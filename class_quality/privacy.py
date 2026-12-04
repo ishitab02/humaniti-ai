@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import re
 from difflib import SequenceMatcher
+from functools import cache
+from pathlib import Path
 
 from .transcript import Transcript
 
@@ -63,6 +65,16 @@ _INTRODUCTION = re.compile(r"(?i:my name is|your name is|name is|i am|i'm|this i
 _TRAILING = re.compile(r",\s+([A-Z][a-z]{2,})(?=[.?!]|\s*$)")
 
 
+# any capitalised word except the first of a line, e.g. "that is X just", "Everybody? X?"
+_MID_SENTENCE = re.compile(r"(?<=\S )([A-Z][a-z]{2,})\b")
+
+
+@cache
+def _english() -> frozenset[str]:
+    p = Path("/usr/share/dict/words")
+    return frozenset(w.strip().casefold() for w in p.open()) if p.exists() else frozenset()
+
+
 def _similar(a: str, b: str, threshold: float = 0.75) -> bool:
     return SequenceMatcher(None, a.casefold(), b.casefold()).ratio() >= threshold
 
@@ -107,6 +119,15 @@ def build_redactor(t: Transcript):
             key = w.casefold()
             if key not in token_alias and key not in _NOT_NAMES and key not in lower_words:
                 token_alias[key] = NAME_PLACEHOLDER
+
+    # safety net: a capitalised mid-sentence word that isn't English and never appears in lowercase
+    english = _english()
+    if english:
+        for seg in t.segments:
+            for w in _MID_SENTENCE.findall(seg.text):
+                key = w.casefold()
+                if key not in token_alias and key not in _NOT_NAMES and key not in lower_words and key not in english:
+                    token_alias[key] = NAME_PLACEHOLDER
 
     # longest first
     replacements = [(re.compile(rf"\b{re.escape(tok)}\b", re.I), a)
