@@ -1,0 +1,39 @@
+# confidential recordings
+class recordings/
+data/
+*.mp4
+*.m4a
+*.wav
+*.mp3
+*.vtt
+!tests/fixtures/*.vtt
+*.zip
+
+# derived data (may contain names)
+cache/
+outputs/
+frames/
+eval/runs/
+
+# local notes
+INTERVIEW_PREP.md
+ai-history/
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+dist/
