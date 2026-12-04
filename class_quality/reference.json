@@ -1,0 +1,54 @@
+{
+  "Poor": {
+    "speech_coverage": 0.52,
+    "dead_air_count": 9.0,
+    "teacher_talk_share": 0.8,
+    "teacher_to_student_switches_per_min": 2.7,
+    "n_students_spoke": 5.0,
+    "name_addresses_per_min": 1.35,
+    "minutes_to_first_recap": 2.7,
+    "media_min": 0.0,
+    "teacher_face_visible_pct": 0.68,
+    "branded_background_pct": 0.8,
+    "n": 4
+  },
+  "Average": {
+    "speech_coverage": 0.56,
+    "dead_air_count": 6.5,
+    "teacher_talk_share": 0.86,
+    "teacher_to_student_switches_per_min": 2.1,
+    "n_students_spoke": 3.5,
+    "name_addresses_per_min": 1.04,
+    "minutes_to_first_recap": 1.15,
+    "media_min": 4.05,
+    "teacher_face_visible_pct": 0.65,
+    "branded_background_pct": 0.85,
+    "n": 2
+  },
+  "Good": {
+    "speech_coverage": 0.52,
+    "dead_air_count": 3.5,
+    "teacher_talk_share": 0.79,
+    "teacher_to_student_switches_per_min": 3.39,
+    "n_students_spoke": 5.0,
+    "name_addresses_per_min": 0.81,
+    "minutes_to_first_recap": 5.4,
+    "media_min": 3.7,
+    "teacher_face_visible_pct": 0.81,
+    "branded_background_pct": 0.75,
+    "n": 2
+  },
+  "Excellent": {
+    "speech_coverage": 0.77,
+    "dead_air_count": 0.0,
+    "teacher_talk_share": 0.69,
+    "teacher_to_student_switches_per_min": 5.47,
+    "n_students_spoke": 6.5,
+    "name_addresses_per_min": 1.71,
+    "minutes_to_first_recap": 30.5,
+    "media_min": 4.7,
+    "teacher_face_visible_pct": 0.93,
+    "branded_background_pct": 0.76,
+    "n": 2
+  }
+}
