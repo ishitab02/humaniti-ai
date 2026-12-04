@@ -70,6 +70,8 @@ class Redactor:
         ]
         # handles and ids from the private file
         self.fixed += [(re.compile(re.escape(t), re.I), "[redacted]") for t in EXTRA_NAMES if not t.isalpha()]
+        # longer private names also inside other text, e.g. paths and regex patterns
+        self.fixed += [(re.compile(re.escape(t), re.I), "[redacted]") for t in EXTRA_NAMES if t.isalpha() and len(t) >= 5]
         self.fixed += [
             (re.compile(r"\borg_[A-Za-z0-9]{16,}"), "[org-id]"),
             (re.compile(r"\b(sk-(proj-)?|gsk_|hf_)[A-Za-z0-9_-]{16,}"), "[api-key]"),
@@ -102,11 +104,42 @@ def _text(content) -> str:
     return "\n".join(parts)
 
 
-def convert(paths: list[Path], redact: Redactor) -> str:
+SHORTEN = {
+    "This session is being continued from a previous conversation": "[automatic summary of the earlier conversation, omitted]",
+    "Base directory for this skill": "[design guidance loaded from a skill, omitted]",
+    "[Image": "[screenshot attached]",
+}
+
+
+def _drop_lines(text: str, pattern: re.Pattern | None) -> str:
+    if pattern is None:
+        return text
+    return "\n".join(ln for ln in text.splitlines() if not pattern.search(ln))
+
+
+def convert(paths: list[Path], redact: Redactor, skip: set[int] = frozenset(), brief: bool = False,
+            drop: re.Pattern | None = None) -> str:
     out = ["# AI interaction history (Claude Code)", "",
            "Exported from Claude Code session logs with `scripts/export_ai_history.py`. Hidden reasoning, internal "
            "records and images are removed; names of children, tutors and organisers, e-mails and phone numbers "
-           "are redacted. Tool outputs are truncated.", ""]
+           "are redacted. Tool outputs are truncated. Small talk, side questions, repository housekeeping and "
+           "submission logistics are left out.", ""]
+    n = 0
+    skipping = False
+    plans: list[int] = []
+
+    def user_text(text: str) -> str | None:
+        nonlocal n, skipping
+        n += 1
+        skipping = n in skip
+        if skipping:
+            return None
+        for prefix, short in SHORTEN.items():
+            if text.startswith(prefix):
+                return f"**User:** {short}\n"
+        text = _drop_lines(text, drop)
+        return f"**User:**\n\n{redact(text)}\n" if text.strip() else None
+
     for p in paths:
         out.append(f"## Session `{p.stem[:8]}`\n")
         for line in p.open():
@@ -115,22 +148,40 @@ def convert(paths: list[Path], redact: Redactor) -> str:
             content = msg.get("content")
             if typ == "user":
                 if isinstance(content, str):
-                    if content.strip() and not content.startswith("<"):
-                        out.append(f"**User:**\n\n{redact(content.strip())}\n")
+                    if content.strip() and not content.strip().startswith("<"):
+                        shown = user_text(content.strip())
+                        if shown:
+                            out.append(shown)
                     continue
                 for b in content or []:
-                    if b.get("type") == "text" and b.get("text", "").strip() and not b["text"].startswith("<"):
-                        out.append(f"**User:**\n\n{redact(b['text'].strip())}\n")
-                    elif b.get("type") == "tool_result":
+                    if b.get("type") == "text" and b.get("text", "").strip() and not b["text"].strip().startswith("<"):
+                        shown = user_text(b["text"].strip())
+                        if shown:
+                            out.append(shown)
+                    elif skipping:
+                        continue
+                    elif b.get("type") == "tool_result" and not brief:
                         body = _text(b.get("content"))
                         if len(body) > MAX_TOOL_OUTPUT:
                             body = body[:MAX_TOOL_OUTPUT] + f"\n… [{len(body) - MAX_TOOL_OUTPUT} more characters truncated]"
                         out.append("<details><summary>tool output</summary>\n\n```\n"
                                    + redact(body).replace("```", "'''") + "\n```\n</details>\n")
-            elif typ == "assistant":
+            elif typ == "assistant" and not skipping:
                 for b in content or []:
                     if b.get("type") == "text" and b.get("text", "").strip():
-                        out.append(f"**Claude:**\n\n{redact(b['text'].strip())}\n")
+                        text = _drop_lines(b["text"].strip(), drop)
+                        if text.strip():
+                            out.append(f"**Claude:**\n\n{redact(text)}\n")
+                    elif b.get("type") == "tool_use" and brief:
+                        inp = b.get("input", {})
+                        if b.get("name") == "ExitPlanMode" and inp.get("plan"):
+                            plans.append(len(out))
+                            out.append("**Plan agreed:**\n\n" + redact(_drop_lines(inp["plan"], drop)) + "\n")
+                            continue
+                        desc = inp.get("description") or inp.get("file_path") or inp.get("query") or ""
+                        desc = redact(_drop_lines(str(desc), drop)).strip()
+                        if desc:
+                            out.append(f"- _{b.get('name')}: {desc}_")
                     elif b.get("type") == "tool_use":
                         inp = b.get("input", {})
                         desc = inp.get("description") or inp.get("file_path") or ""
@@ -139,6 +190,8 @@ def convert(paths: list[Path], redact: Redactor) -> str:
                             body = body[:MAX_TOOL_INPUT] + "\n… [truncated]"
                         out.append(f"<details><summary>tool call: {b.get('name')} — {redact(str(desc))}</summary>\n\n"
                                    "```json\n" + redact(body).replace("```", "'''") + "\n```\n</details>\n")
+    for i in plans[:-1]:
+        out[i] = "**Plan (earlier draft, superseded by the final plan below), omitted.**\n"
     return "\n".join(out)
 
 
@@ -146,9 +199,16 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("logs", nargs="+", type=Path)
     ap.add_argument("-o", "--out", type=Path, default=Path("ai-history/claude_code_session.md"))
+    ap.add_argument("--skip", default="", help="user messages to leave out, with what followed: 3,7,10-12,40-")
+    ap.add_argument("--brief", action="store_true", help="tool calls as one line each, no tool output")
+    ap.add_argument("--drop", default="", help="regex: lines matching it are left out")
     args = ap.parse_args()
+    skip: set[int] = set()
+    for part in filter(None, args.skip.split(",")):
+        a, _, b = part.partition("-")
+        skip |= set(range(int(a), (int(b) if b else 10_000) + 1)) if "-" in part else {int(a)}
     names = dataset_names()
-    md = convert(args.logs, Redactor(names))
+    md = convert(args.logs, Redactor(names), skip, args.brief, re.compile(args.drop, re.I) if args.drop else None)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(md)
     print(f"wrote {args.out} ({len(md) / 1024:.0f} KB); redaction list: {len(names)} names")
