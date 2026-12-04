@@ -9,31 +9,64 @@ from .judge import REFERENCE_METRICS, ROLE_DEPENDENT
 from .pipeline import Result
 from .rubric import DIMENSIONS, grade_for
 
-COLOURS = {"Excellent": "#1b7f4c", "Good": "#3a7bd5", "Average": "#c98a12", "Poor": "#c0392b"}
+GRADES = ["Poor", "Average", "Good", "Excellent"]
+COLOURS = {"Excellent": "#2e7d4f", "Good": "#3d6ea5", "Average": "#b7791f", "Poor": "#b4382b"}
+
 CSS = """
 <style>
-.cq{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1d2430;max-width:980px;line-height:1.45}
-.cq h3{margin:22px 0 8px;font-size:17px}
-.cq .head{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-.cq .badge{color:#fff;font-weight:700;font-size:26px;padding:10px 22px;border-radius:12px}
-.cq .meta{color:#4a5566;font-size:14px}
-.cq .meta b{color:#1d2430}
-.cq .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.cq .box{border:1px solid #e3e7ee;border-radius:10px;padding:12px 14px;background:#fff}
-.cq ul{margin:6px 0 0 18px;padding:0}
-.cq li{margin:3px 0}
-.cq .dim{border:1px solid #e3e7ee;border-radius:10px;padding:12px 14px;margin:10px 0;background:#fff}
-.cq .dimhead{display:flex;justify-content:space-between;align-items:center;font-weight:600}
-.cq .dots span{display:inline-block;width:12px;height:12px;border-radius:50%;margin-left:4px;background:#e3e7ee}
-.cq .dots span.on{background:#3a7bd5}
-.cq .ev{font-size:14px;color:#333}
-.cq .ts{font-family:ui-monospace,Menlo,monospace;background:#eef2f8;border-radius:4px;padding:0 5px;margin-right:6px}
+.cq{--ink:#1c2321;--muted:#5e6a64;--rule:#dce2d8;--sq-dark:#5b7f4a;--sq-light:#e4ead8;--paper:#fff;
+ font-family:'Public Sans',system-ui,sans-serif;color:var(--ink);line-height:1.5;font-size:15px;
+ background:var(--paper);border:1px solid var(--rule);border-radius:14px;padding:26px 28px;color-scheme:light}
+/* explicit colours so Gradio's own theme can't override the report */
+.cq,.cq h1,.cq h2,.cq h3,.cq h4,.cq p,.cq li,.cq td,.cq th,.cq span,.cq div,.cq b,.cq strong,.cq em,.cq small,
+.cq summary{color:var(--ink) !important}
+.cq .disp{font-family:'Bricolage Grotesque','Public Sans',sans-serif}
+.cq .mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.cq .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted) !important;font-weight:600}
+.cq .verdict{display:grid;grid-template-columns:auto 1fr;gap:6px 28px;align-items:end;padding-bottom:20px;
+ border-bottom:1px solid var(--rule)}
+.cq .grade{font-family:'Bricolage Grotesque',sans-serif;font-size:56px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.cq .ladder{display:flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden;width:max-content}
+.cq .ladder span{width:84px;padding:8px 0;text-align:center;font-size:12.5px;font-weight:600}
+.cq .ladder span:nth-child(odd){background:var(--sq-light)}
+.cq .ladder span:nth-child(even){background:#cfd9c0}
+.cq .ladder span.on{color:#fff !important}
+.cq .facts{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:14px}
+.cq .facts b{font-family:'JetBrains Mono',monospace;font-weight:600}
+.cq .meta{grid-column:1 / -1;font-size:13px;color:var(--muted) !important}
+.cq .alert{margin-top:18px;border-radius:10px;padding:14px 16px;background:#fbeceb;border:1px solid #efc2bd}
+.cq .alert b{color:#8f2a20 !important}
+.cq h3{font-family:'Bricolage Grotesque',sans-serif !important;font-size:21px !important;font-weight:650 !important;margin:30px 0 12px !important;letter-spacing:-.01em}
+.cq .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.cq .box{border-radius:10px;padding:14px 18px;background:#f6f8f3}
+.cq .box.good{border-top:3px solid var(--sq-dark)}
+.cq .box.fix{border-top:3px solid #b7791f}
+.cq .box ul,.cq .dim ul,.cq .lim ul{margin:8px 0 0 18px;padding:0}
+.cq li{margin:5px 0}
+.cq .dim{border:1px solid var(--rule);border-radius:10px;padding:16px 18px;margin:12px 0}
+.cq .dimhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cq .dimname{font-weight:650;font-size:16px}
+.cq .rank{display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:13px}
+.cq .rank i{display:inline-block;width:18px;height:18px}
+.cq .rank i:nth-child(odd){background:var(--sq-light)}
+.cq .rank i:nth-child(even){background:#cfd9c0}
+.cq .rank i.on{background:var(--sq-dark) !important}
+.cq .why{margin:8px 0 4px;color:#3a4440 !important}
+.cq .ev{font-size:14px;list-style:none;margin-left:-18px !important;display:flex;gap:10px}
+.cq .ts{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--sq-dark) !important;font-weight:600;
+ white-space:nowrap;min-width:64px}
+.cq .tablewrap{overflow-x:auto}
 .cq table{border-collapse:collapse;font-size:13.5px;width:100%}
-.cq th,.cq td{border-bottom:1px solid #eef0f4;padding:5px 8px;text-align:left}
-.cq th{color:#4a5566;font-weight:600}
-.cq .lim{background:#fff8e6;border:1px solid #f1dfaa;border-radius:10px;padding:10px 14px;font-size:14px}
-.cq .small{font-size:12.5px;color:#6b7586}
-@media(max-width:720px){.cq .cols{grid-template-columns:1fr}}
+.cq table,.cq tr,.cq th,.cq td{border:none !important}
+.cq th,.cq td{padding:8px 10px !important;text-align:left;border-bottom:1px solid var(--rule) !important;background:transparent}
+.cq td:first-child{min-width:230px}
+.cq th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted) !important;font-weight:600}
+.cq td:nth-child(n+2){font-family:'JetBrains Mono',monospace;font-size:13px}
+.cq td:nth-child(2){background:#f1f5ec;font-weight:700}
+.cq .lim{background:#fdf6e7;border:1px solid #efdcae;border-radius:10px;padding:12px 16px;font-size:14px}
+.cq .small{font-size:12.5px;color:var(--muted) !important;margin-top:10px}
+@media(max-width:760px){.cq{padding:18px}.cq .cols{grid-template-columns:1fr}.cq .verdict{grid-template-columns:1fr}
+ .cq .ladder span{width:68px}.cq .grade{font-size:44px}}
 </style>
 """
 
@@ -61,65 +94,68 @@ def render(r: Result, reference: dict | None) -> str:
     col = COLOURS.get(a.grade, "#555")
     names = {d.id: d.name for d in DIMENSIONS}
     out = [CSS, '<div class="cq">']
-    out.append('<div class="head">'
-               f'<div class="badge" style="background:{col}">{_e(a.grade)}</div>'
-               f'<div class="meta">Confidence: <b>{_e(a.confidence)}</b> · rubric score <b>{a.rubric_score:.2f}</b>/4'
-               f' · reviewer\'s overall impression: <b>{_e(a.holistic_grade)}</b><br>'
-               f'{_e(j.session_type)} · {r.features.span_min} min analysed'
-               + (f' · {r.duration_min} min recording' if r.duration_min else '')
-               + f' · transcript: {"Zoom" if r.transcript.source == "vtt" else "automatic speech-to-text"}'
-               f' · model: {_e(a.model)}</div></div>')
+
+    ladder = "".join(f'<span class="on" style="background:{COLOURS[g]}">{g}</span>' if g == a.grade
+                     else f"<span>{g}</span>" for g in GRADES)
+    source = "Zoom transcript" if r.transcript.source == "vtt" else "automatic speech-to-text"
+    out.append('<div class="verdict">'
+               f'<div><div class="eyebrow">Overall grade</div>'
+               f'<div class="grade" style="color:{col} !important">{_e(a.grade)}</div></div>'
+               f'<div class="ladder" aria-label="Grade scale">{ladder}</div>'
+               f'<div class="facts"><span>Rubric score <b>{a.rubric_score:.2f}</b> / 4</span>'
+               f'<span>Confidence <b>{_e(a.confidence)}</b></span>'
+               f'<span>Reviewer\'s overall impression <b>{_e(a.holistic_grade)}</b></span></div>'
+               f'<div class="meta">{_e(j.session_type)} · {r.features.span_min} min analysed'
+               + (f' of {r.duration_min} min' if r.duration_min else '')
+               + f' · {source} · {_e(a.model)}</div></div>')
     if a.standards_failures:
-        out.append('<div class="box" style="border-left:4px solid #b42318;margin-top:8px"><b>Graded Poor: '
-                   "8x8's professional setup standard not met.</b> "
+        out.append('<div class="alert"><b>Graded Poor: 8x8\'s professional setup standard not met.</b> '
                    + "; ".join(_e(x) for x in a.standards_failures) + ". 8x8's assessors treat this as a quality "
-                   f"issue regardless of the teaching; the teaching alone scored {a.rubric_score:.2f}/4 "
-                   f"(would be {_e(grade_for(a.rubric_score))}).</div>")
+                   f"issue regardless of the teaching. The teaching alone scored {a.rubric_score:.2f} / 4, "
+                   f"which would be {_e(grade_for(a.rubric_score))}.</div>")
 
     out.append('<div class="cols">')
-    out.append('<div class="box"><b>What went well</b><ul>' + "".join(f"<li>{_e(s)}</li>" for s in j.strengths)
-               + "</ul></div>")
-    out.append('<div class="box"><b>What to improve</b><ul>' + "".join(f"<li>{_e(s)}</li>" for s in j.improvements)
-               + "</ul></div>")
+    out.append('<div class="box good"><div class="eyebrow">What went well</div><ul>'
+               + "".join(f"<li>{_e(s)}</li>" for s in j.strengths) + "</ul></div>")
+    out.append('<div class="box fix"><div class="eyebrow">What to improve</div><ul>'
+               + "".join(f"<li>{_e(s)}</li>" for s in j.improvements) + "</ul></div>")
     out.append("</div>")
 
-    out.append("<h3>Rubric (from 8x8's own assessor criteria)</h3>")
+    out.append("<h3>Rubric</h3>")
     for d in j.dimensions:
-        dots = "".join(f'<span class="{"on" if i <= d.score else ""}"></span>' for i in range(1, 5))
-        ev = "".join(f'<li class="ev"><span class="ts">{_e(e.timestamp)}</span>{_e(e.observation)}</li>'
+        squares = "".join(f'<i class="{"on" if i <= d.score else ""}"></i>' for i in range(1, 5))
+        ev = "".join(f'<li class="ev"><span class="ts">{_e(e.timestamp)}</span><span>{_e(e.observation)}</span></li>'
                      for e in d.evidence)
-        out.append(f'<div class="dim"><div class="dimhead"><span>{_e(names.get(d.id, d.id))}</span>'
-                   f'<span class="dots" title="{d.score}/4">{d.score}/4 {dots}</span></div>'
-                   f'<div style="margin:6px 0">{_e(d.rationale)}</div><ul>{ev}</ul></div>')
+        out.append(f'<div class="dim"><div class="dimhead"><span class="dimname">{_e(names.get(d.id, d.id))}</span>'
+                   f'<span class="rank" title="{d.score} of 4">{squares}<span>{d.score}/4</span></span></div>'
+                   f'<div class="why">{_e(d.rationale)}</div><ul>{ev}</ul></div>')
 
-    # measured signals vs reference
     vals = r.features.to_dict() | (r.visual.to_dict() if r.visual else {})
-    out.append("<h3>Measured signals vs. 8x8's labelled classes</h3>")
-    out.append('<table><tr><th>Signal</th><th>This class</th>'
-               + "".join(f"<th>Typical {g}</th>" for g in ["Excellent", "Good", "Average", "Poor"]) + "</tr>")
+    out.append("<h3>Measured signals</h3>")
+    out.append('<div class="tablewrap"><table><tr><th>Signal</th><th>This class</th>'
+               + "".join(f"<th>Typical {g}</th>" for g in reversed(GRADES)) + "</tr>")
     roles_known = r.transcript.source == "vtt"
     for key, desc in REFERENCE_METRICS:
         if key not in vals or (not roles_known and key in ROLE_DEPENDENT):
             continue
-        refs = "".join(f"<td>{_fmt((reference or {}).get(g, {}).get(key), key)}</td>"
-                       for g in ["Excellent", "Good", "Average", "Poor"])
-        out.append(f"<tr><td>{_e(desc)}</td><td><b>{_fmt(vals.get(key), key)}</b></td>{refs}</tr>")
-    out.append("</table>")
-    out.append('<div class="small">Typical values are medians of the labelled sample (2 classes per grade), so '
-               "treat them as orientation, not thresholds. Silence can be purposeful (puzzle solving, practice games); "
-               "the reviewer judges it in context."
+        refs = "".join(f"<td>{_fmt((reference or {}).get(g, {}).get(key), key)}</td>" for g in reversed(GRADES))
+        out.append(f"<tr><td>{_e(desc)}</td><td>{_fmt(vals.get(key), key)}</td>{refs}</tr>")
+    out.append("</table></div>")
+    out.append('<div class="small">Typical values are medians of 8x8\'s labelled sample (2 classes per grade): '
+               "a guide, not a threshold. Silence can be purposeful (puzzle solving, practice games), so the "
+               "reviewer judges it in context."
                + ("" if roles_known else " Talk-share and turn-taking signals are hidden: without a Zoom transcript "
-                  "the speakers are not identified reliably.") + "</div>")
+                  "the speakers can't be identified reliably.") + "</div>")
 
     lims = list(a.limitations) + list(j.caveats)
     if lims:
-        out.append('<h3>Limitations of this assessment</h3><div class="lim"><ul>'
+        out.append('<h3>Limitations</h3><div class="lim"><ul>'
                    + "".join(f"<li>{_e(x)}</li>" for x in lims) + "</ul></div>")
-    out.append('<p class="small">How it works: the Zoom transcript (or local speech-to-text) is measured for '
-               "interaction, timing and lesson structure; video frames are checked locally for camera, face and "
-               "the 8x8 background (frames never leave the server); a language model then scores six rubric "
-               "dimensions derived from 8x8's assessor feedback, citing timestamps. Children and teachers are "
-               "pseudonymised before any text is sent to the model. The recording is deleted after processing.</p>")
+    out.append('<p class="small">How it works: the transcript is measured for interaction, timing and lesson '
+               "structure. Video frames are checked on this server for camera, face and the 8x8 background, and "
+               "never leave it. A language model then scores six dimensions taken from 8x8's assessor feedback, "
+               "citing timestamps. Names are replaced before any text reaches the model, and the recording is "
+               "deleted after processing.</p>")
     out.append("</div>")
     return "".join(out)
 
