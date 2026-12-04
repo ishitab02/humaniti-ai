@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 
 from .judge import REFERENCE_METRICS, ROLE_DEPENDENT
 from .pipeline import Result
@@ -17,7 +18,7 @@ CSS = """
 .cq{--ink:#1c2321;--muted:#5e6a64;--rule:#dce2d8;--sq-dark:#5b7f4a;--sq-light:#e4ead8;--paper:#fff;
  font-family:'Public Sans',system-ui,sans-serif;color:var(--ink);line-height:1.5;font-size:15px;
  background:var(--paper);border:1px solid var(--rule);border-radius:14px;padding:26px 28px;color-scheme:light}
-/* explicit colours so Gradio's own theme can't override the report */
+/* explicit colours so Gradio's own theme cannot override the report */
 .cq,.cq h1,.cq h2,.cq h3,.cq h4,.cq p,.cq li,.cq td,.cq th,.cq span,.cq div,.cq b,.cq strong,.cq em,.cq small,
 .cq summary{color:var(--ink) !important}
 .cq .disp{font-family:'Bricolage Grotesque','Public Sans',sans-serif}
@@ -71,8 +72,15 @@ CSS = """
 """
 
 
+def _plain(text: str) -> str:
+    """Swap the model's dashes for plain punctuation."""
+    text = re.sub(r"(\d)\s*[–—]\s*(\d)", r"\1 to \2", text)
+    text = re.sub(r"\s*—\s*", ", ", text)
+    return text.replace("–", "-")
+
+
 def _e(x) -> str:
-    return html.escape(str(x))
+    return html.escape(_plain(str(x)))
 
 
 PERCENT_KEYS = {"speech_coverage", "teacher_talk_share", "teacher_face_visible_pct", "branded_background_pct"}
@@ -80,7 +88,7 @@ PERCENT_KEYS = {"speech_coverage", "teacher_talk_share", "teacher_face_visible_p
 
 def _fmt(v, key: str = "") -> str:
     if v is None:
-        return "—"
+        return "n/a"
     if key in PERCENT_KEYS:
         return f"{float(v):.0%}"
     if isinstance(v, float):
@@ -145,7 +153,7 @@ def render(r: Result, reference: dict | None) -> str:
                "a guide, not a threshold. Silence can be purposeful (puzzle solving, practice games), so the "
                "reviewer judges it in context."
                + ("" if roles_known else " Talk-share and turn-taking signals are hidden: without a Zoom transcript "
-                  "the speakers can't be identified reliably.") + "</div>")
+                  "the speakers cannot be identified reliably.") + "</div>")
 
     lims = list(a.limitations) + list(j.caveats)
     if lims:
@@ -169,4 +177,4 @@ def to_json(r: Result) -> str:
         "judgement": a.judgement.model_dump(),
         "signals": {k: v for k, v in r.features.to_dict().items()
                     if not isinstance(v, (list, dict))} | (r.visual.to_dict() if r.visual else {}),
-    }, indent=2)
+    }, indent=2, ensure_ascii=False).replace("\u2014", ",").replace("\u2013", "-")

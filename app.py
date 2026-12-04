@@ -38,7 +38,7 @@ EMPTY = """
                                                         for r in range(4) for c in range(4)) + """</div>
   <h2>Your review will appear here</h2>
   <p>Add the class recording on the left, plus its Zoom transcript if you have it, then select
-  <b>Review this class</b>. It takes 1–3 minutes.</p>
+  <b>Review this class</b>. It takes 1 to 3 minutes.</p>
   <ul>
     <li>A grade with a confidence level</li>
     <li>What went well and what to improve</li>
@@ -150,7 +150,7 @@ def assess(video_file, video_url: str, vtt_file, progress=gr.Progress()):  # noq
         raise gr.Error(f"Something went wrong while processing this recording ({type(e).__name__}). "
                        "Please try again, or upload the Zoom transcript as well.") from e
     finally:
-        for p in uploaded:  # don't keep uploads
+        for p in uploaded:  # delete uploads
             try:
                 p.unlink(missing_ok=True)
             except OSError:
@@ -166,7 +166,7 @@ with gr.Blocks(title="8x8 class quality review", delete_cache=(1800, 3600)) as d
             url_in = gr.Textbox(label="Or paste a link to it", placeholder="Google Drive share link or direct URL")
             vtt_in = gr.File(label="Zoom transcript (.vtt), recommended", file_types=[".vtt"])
             go = gr.Button("Review this class", elem_id="cq-go")
-            gr.HTML('<div class="cq-note">With a Zoom transcript a review takes 1–3 minutes, and it knows who '
+            gr.HTML('<div class="cq-note">With a Zoom transcript a review takes 1 to 3 minutes, and it knows who '
                     "is speaking. Without one, the audio is transcribed first, which takes longer. The recording "
                     "is deleted after processing, video frames stay on this server, and names are replaced "
                     "before any text reaches the language model.</div>")
@@ -185,7 +185,7 @@ class _Sessions(dict):
         self.pool = ThreadPoolExecutor(max_workers=2)
 
     def _call(self, fn, *args):
-        # Modal's client won't block inside Gradio's event loop, so run it on a worker thread
+        # Modal's client refuses to block inside Gradio's event loop, so run it on a worker thread
         try:
             return self.pool.submit(fn, *args).result(timeout=10)
         except Exception as e:
@@ -227,7 +227,7 @@ def _session_store():
         import modal
         return modal.Dict.from_name("class-quality-sessions", create_if_missing=True)
     except Exception as e:
-        log.warning("Session store unavailable, logins won't survive restarts: %s", e)
+        log.warning("Session store unavailable, logins will not survive restarts: %s", e)
         return None
 
 

@@ -135,7 +135,7 @@ STANDARDS = {
 
 
 def standards_failures(visual: dict | None) -> list[str]:
-    """Reasons the setup standard is not met (empty if it is, or can't be measured)."""
+    """Reasons the setup standard is not met (empty if it is, or if it cannot be measured)."""
     if not visual:
         return []
     return [msg.format(v=visual[k]) for k, (limit, msg) in STANDARDS.items()
